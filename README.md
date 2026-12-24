@@ -8,9 +8,13 @@
 
 ### 설치
 
+Node.js 24가 필요합니다. ([.nvmrc](./.nvmrc))
+
 ```sh
 npm install
 ```
+
+Electron 바이너리는 `npm install`이 아니라 `npm run start`를 처음 실행할 때 내려받습니다.
 
 ### 개발
 

@@ -12,7 +12,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, "./templates/main.html"),
+        main: path.resolve(import.meta.dirname, "./templates/main.html"),
       },
     },
   },

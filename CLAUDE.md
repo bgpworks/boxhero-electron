@@ -8,6 +8,8 @@ BoxHero Desktop is an Electron app for inventory management. It wraps the BoxHer
 
 ## Commands
 
+Requires Node.js 24 (`.nvmrc`). The Electron binary is not downloaded by `npm install`; the first `npm run start` downloads it.
+
 ```bash
 npm install          # Install dependencies
 npm run start        # Start development server
@@ -15,6 +17,7 @@ npm run package      # Create app bundle (no installer)
 npm run make         # Create installer
 npm run publish-app  # Publish to GitHub Releases + R2
 npm run lint         # Run ESLint
+npx tsc --noEmit     # Type check
 ```
 
 ### Code Signing
@@ -34,8 +37,10 @@ Main Process (src/main.ts)
 ├── App menu (src/menu.ts)
 └── Initialization modules (src/initialize/*.ts)
 
-Preload Script (src/preload.ts)
-└── Exposes electronAPI to renderer via contextBridge
+Preload Scripts (sandboxed)
+├── src/preload.ts - Exposes electronAPI to the title bar page
+├── src/webviewPreload.ts - Exposes labelPrinter to the web app in the webview
+└── src/printPreload.ts - Exposes labelPrinter to the print window
 
 Renderer Process (src/renderers/main/)
 ├── React 19 app with custom title bar
@@ -62,10 +67,11 @@ IPC handlers are registered in `src/initialize/` modules:
 - `initLocale.ts` - System locale detection
 - `initMenu.ts` - Application menu setup
 - `initUpdater.ts` - Auto-update configuration
+- `initLabelPrinter.ts` - Starts the label_printer binary and registers the print handler
 
 ### Custom Protocol
 
-The app registers `boxhero://` as a custom protocol for handling desktop authentication callbacks (e.g., `boxhero://desktop-login?token=...`).
+The app registers `boxhero://` as a custom protocol for handling desktop authentication callbacks (e.g., `boxhero://auth?code=...&state=...`).
 
 ### Window Management
 
@@ -80,12 +86,13 @@ The app registers `boxhero://` as a custom protocol for handling desktop authent
 Dual i18next setup - separate instances for main process and renderer:
 
 - Main: `src/locales/`
-- Renderer: `src/renderers/main/locales/`
+- Renderer: `src/renderers/locales/`
 - Languages: Korean (ko), English (en)
 
 ## Build Configuration
 
-- **Build tool:** Electron Forge 7.x with Vite plugin
+- **Build tool:** Electron Forge 8.x with Vite plugin
+- **Output:** main and preload scripts are built as CommonJS (`.vite/build/*.cjs`)
 - **Vite configs:** `vite.main.config.ts`, `vite.preload.config.ts`, `vite.renderer-main.config.ts`
 - **Forge config:** `forge.config.ts`
 
@@ -97,6 +104,6 @@ Dual i18next setup - separate instances for main process and renderer:
 
 ## Tech Stack
 
-- Electron 39, React 19, TypeScript 5.9
-- Vite 6.4, styled-components 6.1
-- ESLint 9 (flat config), Prettier, Husky + lint-staged
+- Electron 45 (macOS 13+, 64-bit only), React 19, TypeScript 6.0
+- Vite 8, styled-components 6.7
+- ESLint 10 (flat config), Prettier, Husky + lint-staged

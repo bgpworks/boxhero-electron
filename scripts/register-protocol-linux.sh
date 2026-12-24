@@ -11,6 +11,8 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 [[ "$(uname)" != "Linux" ]] && { echo "Linux only. Exiting."; exit 0; }
 
 ELECTRON_BIN="${PROJECT_DIR}/node_modules/electron/dist/electron"
+# Electron 42부터 npm install이 바이너리를 내려받지 않음
+[[ ! -x "$ELECTRON_BIN" ]] && (cd "$PROJECT_DIR" && npx --no install-electron)
 [[ ! -x "$ELECTRON_BIN" ]] && { echo "Error: Run 'npm install' first."; exit 1; }
 
 mkdir -p "$HOME/.local/share/applications"

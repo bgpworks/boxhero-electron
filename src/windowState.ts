@@ -80,7 +80,7 @@ const isWindowWithinBounds = (state: WindowState): boolean => {
 const readWindowState = (
   defaultState: WindowState = getDefaultState()
 ): WindowState => {
-  let windowStateTmp: Partial<WindowState> = {};
+  let windowStateTmp: Partial<WindowState>;
 
   try {
     const lastWindowStateFilePath = getWindowStatePath();

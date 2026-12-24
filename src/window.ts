@@ -7,7 +7,6 @@ import {
 } from "electron";
 import log from "electron-log";
 import path from "path";
-import { fileURLToPath } from "url";
 
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
 import { pollUntil, PollingTimeoutError } from "./utils/polling";
@@ -28,8 +27,6 @@ import {
   saveSize,
   saveSizeDebounced,
 } from "./windowState";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 type ViteWindowConstructor<T extends ViteWindow = ViteWindow> = new (
   ...args: unknown[]
@@ -168,7 +165,7 @@ export class BoxHeroWindow extends ViteWindow {
       webPreferences: {
         devTools: isDev,
         webviewTag: true,
-        preload: path.join(__dirname, "preload.js"),
+        preload: path.join(__dirname, "preload.cjs"),
       },
       backgroundColor: "#282c42",
       ...(isWindow ? { frame: false } : { titleBarStyle: "hiddenInset" }),
@@ -189,7 +186,7 @@ export class BoxHeroWindow extends ViteWindow {
 
     // webview에 labelPrinter preload 스크립트 주입
     this.webContents.on("will-attach-webview", (_event, webPreferences) => {
-      webPreferences.preload = path.join(__dirname, "webviewPreload.js");
+      webPreferences.preload = path.join(__dirname, "webviewPreload.cjs");
     });
 
     this.webContents.on("did-finish-load", () => {

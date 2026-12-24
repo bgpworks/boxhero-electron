@@ -10,14 +10,6 @@ export default defineConfig({
   },
   build: {
     minify: process.env.NODE_ENV !== "development",
-    lib: {
-      entry: "src/main.ts",
-      formats: ["es"],
-      fileName: () => "[name].js",
-    },
-  },
-  resolve: {
-    mainFields: ["module", "jsnext:main", "jsnext"],
   },
   plugins: [
     EnvironmentPlugin("all", { prefix: "DEV_" }),

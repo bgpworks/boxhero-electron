@@ -6,22 +6,21 @@ import { MakerDMG } from "@electron-forge/maker-dmg";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
 import { MakerZIP } from "@electron-forge/maker-zip";
 import { VitePlugin } from "@electron-forge/plugin-vite";
-import { PublisherGithub } from "@electron-forge/publisher-github";
+import { PublisherGitHub } from "@electron-forge/publisher-github";
 import { PublisherS3 } from "@electron-forge/publisher-s3";
 
 import type { ForgeConfig } from "@electron-forge/shared-types";
-import type { WindowsSignOptions } from "@electron/packager";
-import type { HASHES } from "@electron/windows-sign/dist/esm/types";
+import type { PackagerWindowsSignOptions } from "@electron/packager";
 
 dotenv.config();
 
 // win32
 const AZURE_METADATA_JSON = path.join(__dirname, "azure.metadata.json");
-const windowsSign: WindowsSignOptions = {
+const windowsSign: PackagerWindowsSignOptions = {
   signToolPath: process.env.SIGNTOOL_PATH,
   signWithParams: `/v /debug /dlib ${process.env.AZURE_CODE_SIGNING_DLIB} /dmdf ${AZURE_METADATA_JSON}`,
   timestampServer: "http://timestamp.acs.microsoft.com",
-  hashes: ["sha256" as HASHES],
+  hashes: ["sha256"] as unknown as PackagerWindowsSignOptions["hashes"],
   debug: false,
 };
 
@@ -111,7 +110,7 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    // @ts-expect-error - incorrect types exported by MakerSquirrel for windowsSign
+    // @ts-expect-error - electron-winstaller still uses the windows-sign 1.x types
     new MakerSquirrel({
       name: appName,
       ...(skipSign ? {} : { windowsSign }),
@@ -153,7 +152,7 @@ const config: ForgeConfig = {
     }),
   ],
   publishers: [
-    new PublisherGithub({
+    new PublisherGitHub({
       repository: { owner: "bgpworks", name: "boxhero-electron" },
       tagPrefix: isBeta ? "beta-" : "",
       prerelease: true,
@@ -165,7 +164,7 @@ const config: ForgeConfig = {
       accessKeyId: R2_ACCESS_KEY_ID,
       secretAccessKey: R2_SECRET_ACCESS_KEY,
       endpoint: R2_ENDPOINT,
-      keyResolver(fileName) {
+      keyResolver({ fileName }) {
         return `${prefix}/${fileName}`;
       },
       public: true,
@@ -184,14 +183,17 @@ const config: ForgeConfig = {
         {
           entry: "src/preload.ts",
           config: "vite.preload.config.ts",
+          target: "preload",
         },
         {
           entry: "src/printPreload.ts",
           config: "vite.preload.config.ts",
+          target: "preload",
         },
         {
           entry: "src/webviewPreload.ts",
           config: "vite.preload.config.ts",
+          target: "preload",
         },
       ],
       renderer: [

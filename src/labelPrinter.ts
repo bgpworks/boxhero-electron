@@ -1,11 +1,8 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { spawn, execSync } from "child_process";
 import path from "path";
-import { fileURLToPath } from "url";
 import log from "electron-log";
 import i18n from "./locales/i18next";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let labelPrinterProcess: ReturnType<typeof spawn> | null = null;
 
@@ -112,7 +109,7 @@ export function registerLabelPrinterIPC(printerPort: number | null): void {
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
-        preload: path.join(__dirname, "printPreload.js"),
+        preload: path.join(__dirname, "printPreload.cjs"),
       },
     });
 
