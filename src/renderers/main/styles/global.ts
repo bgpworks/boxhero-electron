@@ -17,10 +17,6 @@ body {
   box-sizing: border-box;
 }
 
-#root {
-  min-height: 100%;
-}
-
 #main-view {
   width: 100vw;
   height: calc(100vh - ${TITLEBAR_HEIGHT});

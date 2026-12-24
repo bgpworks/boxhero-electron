@@ -10,3 +10,9 @@ export const flexCenter = css`
   justify-content: center;
   align-items: center;
 `;
+
+export const verticalCenter = css`
+  position: absolute;
+  top: 50%;
+  transform: translate(0, -50%);
+`;

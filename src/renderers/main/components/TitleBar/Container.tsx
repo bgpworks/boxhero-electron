@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { styled } from "styled-components";
 
 import { COLORS, TITLEBAR_HEIGHT } from "../../constants";

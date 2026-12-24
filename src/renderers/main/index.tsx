@@ -1,4 +1,4 @@
-import React from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { APP_URL } from "../../constants";
@@ -12,8 +12,8 @@ const domNode = document.querySelector("#app")!;
 const root = createRoot(domNode);
 
 root.render(
-  <React.StrictMode>
+  <StrictMode>
     <GlobalStyle />
     <App />
-  </React.StrictMode>
+  </StrictMode>
 );
