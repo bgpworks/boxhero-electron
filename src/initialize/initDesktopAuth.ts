@@ -6,6 +6,7 @@ import { CUSTOM_PROTOCOL } from "../constants";
 import { handleDeepLink, handleDeepLinkWhenReady } from "../deepLink";
 import { maskAuthParams } from "../desktopAuth";
 import { isMac } from "../envs";
+import i18n from "../locales/i18next";
 import { windowManager } from "../window";
 
 function registerProtocol() {
@@ -29,7 +30,13 @@ function listenOpenUrl() {
   app.on("open-url", (event, url) => {
     event.preventDefault();
     log.debug(`Received open-url event: ${maskAuthParams(url)}`);
-    handleDeepLink(url);
+
+    // 딥링크로 앱이 켜지면 번역을 불러오기 전에 온다
+    if (i18n.isInitialized) {
+      handleDeepLink(url);
+    } else {
+      handleColdStartLink(url);
+    }
   });
 }
 
@@ -54,12 +61,14 @@ function listenLaunchArgs() {
 
   app.once("ready", () => {
     const deepLinkUrl = getDeepLinkFromArgs(process.argv);
-    if (!deepLinkUrl) return;
+    if (deepLinkUrl) handleColdStartLink(deepLinkUrl);
+  });
+}
 
-    log.info(`Cold start with deep link: ${maskAuthParams(deepLinkUrl)}`);
-    void handleDeepLinkWhenReady(deepLinkUrl).catch((error) => {
-      log.error("Unexpected error in handleDeepLinkWhenReady:", error);
-    });
+function handleColdStartLink(url: string) {
+  log.info(`Cold start with deep link: ${maskAuthParams(url)}`);
+  void handleDeepLinkWhenReady(url).catch((error) => {
+    log.error("Unexpected error in handleDeepLinkWhenReady:", error);
   });
 }
 
