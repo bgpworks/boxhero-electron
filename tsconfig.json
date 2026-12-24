@@ -2,16 +2,12 @@
   "compilerOptions": {
     "target": "ESNext",
     "module": "esnext",
-    "allowJs": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "noImplicitAny": true,
-    "sourceMap": true,
-    "outDir": "dist",
-    "strict": true,
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
-    "jsx": "react",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
     "types": ["vite-plugin-svgr/client"]
   },
   "include": ["src"]
