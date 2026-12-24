@@ -237,6 +237,13 @@ export class BoxHeroWindow extends ViteWindow {
     this.webContents.send("sync/window-stat", this.windowStat);
   }
 
+  private syncLoading() {
+    this.webContents.send(
+      "sync/loading",
+      this.webviewContents?.isLoading() ?? false
+    );
+  }
+
   /**
    * webviewContents가 준비될 때까지 대기 후 initEvents 호출
    */
@@ -256,6 +263,8 @@ export class BoxHeroWindow extends ViteWindow {
   private initEvents() {
     this.syncNavStat();
     this.syncWindowsStat();
+    // 리스너 등록 전에 첫 로딩이 이미 끝났을 수 있으므로 현재 상태를 전달
+    this.syncLoading();
 
     this.removeAllListeners("resize").on(
       "resize",
