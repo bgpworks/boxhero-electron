@@ -119,6 +119,7 @@ class Updater {
     const { response } = await dialog.showMessageBox({
       type: "info",
       buttons: [i18n.t("updater:btn-restart"), i18n.t("updater:btn-later")],
+      cancelId: 1, // 없으면 Esc나 창 닫기가 첫 버튼인 재시작으로 처리된다
       title: i18n.t("updater:title"),
       message: this.downloadedReleaseName,
       detail: i18n.t("updater:description"),
