@@ -4,8 +4,8 @@ import electronSquirrelStartup from "electron-squirrel-startup";
 
 import { isMac } from "./envs";
 import initialize from "./initialize";
-import { stopLabelPrinter } from "./labelPrinter";
 import initDesktopAuth from "./initialize/initDesktopAuth";
+import { stopLabelPrinter } from "./labelPrinter";
 import { windowManager } from "./window";
 
 function main() {

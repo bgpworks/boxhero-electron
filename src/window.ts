@@ -10,12 +10,9 @@ import debounce from "lodash/debounce";
 import path from "path";
 
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
+import { processPendingDeepLink } from "./deepLink";
+import { openExternalForAuth, shouldOpenForDesktopAuth } from "./desktopAuth";
 import { isDev, isWindow } from "./envs";
-import {
-  openExternalForAuth,
-  processPendingDeepLink,
-  shouldOpenForDesktopAuth,
-} from "./initialize/initDesktopAuth";
 import i18n from "./locales/i18next";
 import { getContextMenu } from "./menu";
 import { getWindowState, saveWindowState } from "./windowState";
