@@ -1,11 +1,10 @@
 import { app, ipcMain, shell } from "electron";
 
-import i18n from "../locales/i18next";
 import { getMainMenu } from "../menu";
 
 const initAppIPC = () => {
   ipcMain.handle("app/open-main-menu", () => {
-    getMainMenu(i18n).popup({
+    getMainMenu().popup({
       x: 20,
       y: 38,
     });

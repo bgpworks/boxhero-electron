@@ -6,14 +6,14 @@ import {
   Notification,
   shell,
 } from "electron";
-import { i18n } from "i18next";
 
 import { isBeta, isDev, isMac, isWindow } from "./envs";
+import i18n from "./locales/i18next";
 import { updater } from "./updater";
 import { BoxHeroWindow, windowManager } from "./window";
 
-const getContextMenuTemplate = (i18n: i18n) => {
-  const contextTemplate: MenuItemConstructorOptions[] = [
+const getContextMenuTemplate = (): MenuItemConstructorOptions[] => {
+  return [
     { label: i18n.t("menu:ctx_undo"), role: "undo" },
     { label: i18n.t("menu:ctx_redo"), role: "redo" },
     { type: "separator" },
@@ -23,26 +23,23 @@ const getContextMenuTemplate = (i18n: i18n) => {
     { type: "separator" },
     { label: i18n.t("menu:ctx_select_all"), role: "selectAll" },
   ];
-
-  return contextTemplate;
 };
 
-export const getContextMenu = (i18n: i18n) => {
-  const contextTemplate = getContextMenuTemplate(i18n);
-  return Menu.buildFromTemplate(contextTemplate);
+export const getContextMenu = () => {
+  return Menu.buildFromTemplate(getContextMenuTemplate());
 };
 
-export const getDockMenu = (i18n: i18n) => {
+export const getDockMenu = () => {
   return Menu.buildFromTemplate([
     {
       label: i18n.t("menu:file_new_window"),
-      click: () => windowManager.open(BoxHeroWindow),
+      click: () => windowManager.open(),
       accelerator: "CommandOrControl+o",
     },
   ]);
 };
 
-const getAppInformationMenu = (i18n: i18n): MenuItemConstructorOptions[] => {
+const getAppInformationMenu = (): MenuItemConstructorOptions[] => {
   const appName = app.getName();
 
   return [
@@ -72,13 +69,12 @@ const getAppInformationMenu = (i18n: i18n): MenuItemConstructorOptions[] => {
   ];
 };
 
-export const getMainMenu = (i18n: i18n) => {
+export const getMainMenu = () => {
   const appName = app.getName();
-  const contextMenuTemplate = getContextMenuTemplate(i18n);
-  const appInformationMenu = getAppInformationMenu(i18n);
+  const appInformationMenu = getAppInformationMenu();
 
   const appMenu: MenuItemConstructorOptions = {
-    label: app.name,
+    label: appName,
     submenu: [
       ...appInformationMenu,
       { type: "separator" },
@@ -101,7 +97,7 @@ export const getMainMenu = (i18n: i18n) => {
     submenu: [
       {
         label: i18n.t("menu:file_new_window"),
-        click: () => windowManager.open(BoxHeroWindow),
+        click: () => windowManager.open(),
         accelerator: "CommandOrControl+o",
       },
       { label: i18n.t("menu:file_close"), role: "close", visible: isMac },
@@ -110,7 +106,7 @@ export const getMainMenu = (i18n: i18n) => {
 
   const editMenu: MenuItemConstructorOptions = {
     label: i18n.t("menu:edit"),
-    submenu: contextMenuTemplate,
+    submenu: getContextMenuTemplate(),
   };
 
   const viewMenu: MenuItemConstructorOptions = {

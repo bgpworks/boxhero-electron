@@ -6,7 +6,7 @@ import { isMac } from "./envs";
 import initialize from "./initialize";
 import { stopLabelPrinter } from "./labelPrinter";
 import initDesktopAuth from "./initialize/initDesktopAuth";
-import { BoxHeroWindow, windowManager } from "./window";
+import { windowManager } from "./window";
 
 function main() {
   log.initialize();
@@ -23,7 +23,7 @@ function main() {
 
   app.on("ready", async () => {
     await initialize();
-    windowManager.open(BoxHeroWindow);
+    windowManager.open();
   });
 
   app.on("window-all-closed", () => {
@@ -37,7 +37,7 @@ function main() {
   app.on("activate", (_, hasVisibleWindows) => {
     if (hasVisibleWindows) return;
 
-    windowManager.open(BoxHeroWindow);
+    windowManager.open();
   });
 
   app.on("before-quit", () => {

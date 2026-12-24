@@ -129,8 +129,7 @@ async function waitForWebviewReady(
  * 프로덕션 빌드에서는 이 함수가 tree-shaking으로 제거됨
  */
 async function handleGotoDeepLink(targetUrl: string): Promise<void> {
-  const windows = windowManager.getWindows(BoxHeroWindow);
-  const existingWindow = windows[0];
+  const existingWindow = windowManager.getFirstWindow();
 
   if (!existingWindow) {
     // 윈도우가 없으면 pending으로 저장 (main.ts에서 윈도우 열림)
@@ -158,8 +157,7 @@ async function handleGotoDeepLink(targetUrl: string): Promise<void> {
  * 인증 코드로 webview를 /desktop-login?code=xxx로 네비게이트
  */
 export async function completeDesktopAuth(code: string): Promise<void> {
-  const windows = windowManager.getWindows(BoxHeroWindow);
-  const targetWindow = windows[0];
+  const targetWindow = windowManager.getFirstWindow();
 
   if (!targetWindow) {
     log.warn("No BoxHeroWindow available to complete auth, waiting for window");
@@ -329,10 +327,7 @@ function getDeepLinkFromArgs(args: string[]): string | undefined {
 
 async function waitForWindowAndHandle(deepLinkUrl: string): Promise<void> {
   try {
-    await pollUntil(() => {
-      const windows = windowManager.getWindows(BoxHeroWindow);
-      return windows[0]?.webviewContents;
-    });
+    await pollUntil(() => windowManager.getFirstWindow()?.webviewContents);
     handleDeepLink(deepLinkUrl);
   } catch (error) {
     if (error instanceof PollingTimeoutError) {
@@ -387,9 +382,8 @@ function initDesktopAuth(): boolean {
       }
 
       // Focus existing window
-      const windows = windowManager.getWindows(BoxHeroWindow);
-      if (windows.length > 0) {
-        const mainWindow = windows[0];
+      const mainWindow = windowManager.getFirstWindow();
+      if (mainWindow) {
         if (mainWindow.isMinimized()) {
           mainWindow.restore();
         }
