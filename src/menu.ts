@@ -9,7 +9,7 @@ import {
 import { i18n } from "i18next";
 
 import { isBeta, isDev, isMac, isWindow } from "./envs";
-import Updater from "./updater";
+import { updater } from "./updater";
 import { BoxHeroWindow, windowManager } from "./window";
 
 const getContextMenuTemplate = (i18n: i18n) => {
@@ -62,7 +62,7 @@ const getAppInformationMenu = (i18n: i18n): MenuItemConstructorOptions[] => {
     {
       label: i18n.t("menu:check_for_updates"),
       click: () => {
-        Updater.getInstance().checkForUpdates();
+        updater.checkForUpdates();
         const notification = new Notification({
           title: i18n.t("updater:check-notification"),
         });
