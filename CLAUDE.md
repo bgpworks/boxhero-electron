@@ -44,8 +44,7 @@ Preload Scripts (sandboxed)
 
 Renderer Process (src/renderers/main/)
 ├── React 19 app with custom title bar
-├── styled-components for styling
-└── i18next for localization
+└── styled-components for styling
 ```
 
 ### IPC Communication
@@ -83,11 +82,10 @@ The app registers `boxhero://` as a custom protocol for handling desktop authent
 
 ### Localization
 
-Dual i18next setup - separate instances for main process and renderer:
+Only the main process shows text (menus and dialogs), through i18next:
 
-- Main: `src/locales/`
-- Renderer: `src/renderers/locales/`
-- Languages: Korean (ko), English (en)
+- Strings: `src/locales/`
+- Languages: Korean (ko), English (en), picked from the system locale at startup
 
 ## Build Configuration
 
