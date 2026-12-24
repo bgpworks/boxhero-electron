@@ -51,7 +51,7 @@ export function handleDeepLink(url: string): void {
     }
   }
 
-  log.warn(`Unknown deep link: ${url}`);
+  log.warn(`Unknown deep link: ${maskAuthParams(url)}`);
 }
 
 function parseDeepLink(url: string): {
