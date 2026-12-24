@@ -63,7 +63,6 @@ IPC handlers are registered in `src/initialize/` modules:
 - `initAppIPC.ts` - App-level handlers
 - `initGoogleAuth.ts` - Google OAuth flow
 - `initDesktopAuth.ts` - Desktop auth via custom protocol
-- `initLocale.ts` - System locale detection
 - `initMenu.ts` - Application menu setup
 - `initUpdater.ts` - Auto-update configuration
 - `initLabelPrinter.ts` - Starts the label_printer binary and registers the print handler

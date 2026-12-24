@@ -11,10 +11,6 @@ const initAppIPC = () => {
     });
   });
 
-  ipcMain.handle("app/change-language", (_, lng: string) => {
-    i18n.changeLanguage(lng);
-  });
-
   ipcMain.handle("app/get-app-locale", () => app.getLocale());
 
   ipcMain.handle("app/open-external-link", (_, url: string) =>
