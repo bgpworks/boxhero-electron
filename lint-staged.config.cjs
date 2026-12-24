@@ -1,10 +1,9 @@
 /** @type {import('lint-staged').Config} */
 module.exports = {
-  "**/*.(ts|tsx)": () => "npx tsc --noEmit",
-  "**/*.(ts|tsx|js|cjs)": (filenames) => [
-    `npx oxlint --fix --no-error-on-unmatched-pattern ${filenames.join(" ")}`,
-    `npx prettier --write ${filenames.join(" ")}`,
+  "**/*.(ts|tsx)": () => "tsc --noEmit",
+  "**/*.(ts|tsx|js|cjs)": [
+    "oxlint --fix --no-error-on-unmatched-pattern",
+    "oxfmt --no-error-on-unmatched-pattern",
   ],
-  "**/*.(md|json)": (filenames) =>
-    `npx prettier --write ${filenames.join(" ")}`,
+  "**/*.(md|json)": "oxfmt --no-error-on-unmatched-pattern",
 };
