@@ -16,7 +16,7 @@ npm run start        # Start development server
 npm run package      # Create app bundle (no installer)
 npm run make         # Create installer
 npm run publish-app  # Publish to GitHub Releases + R2
-npm run lint         # Run ESLint
+npm run lint         # Run oxlint
 npx tsc --noEmit     # Type check
 ```
 
@@ -107,4 +107,4 @@ Only the main process shows text (menus and dialogs), through i18next:
 
 - Electron 45 (macOS 13+, 64-bit only), React 19, TypeScript 6.0
 - Vite 8, styled-components 6.7
-- ESLint 10 (flat config), Prettier, Husky + lint-staged
+- oxlint (type-aware, `.oxlintrc.json`), Prettier, Husky + lint-staged
