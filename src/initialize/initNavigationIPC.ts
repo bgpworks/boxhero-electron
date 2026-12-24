@@ -1,19 +1,20 @@
 import { ipcMain } from "electron";
 
+import { IPC } from "../ipcChannels";
 import { windowManager } from "../window";
 
 const initNavigationIPC = () => {
-  ipcMain.handle("history/go-back", ({ sender }) => {
+  ipcMain.handle(IPC.GO_BACK, ({ sender }) => {
     const window = windowManager.fromWebContents(sender);
     window?.webviewContents?.navigationHistory.goBack();
   });
 
-  ipcMain.handle("history/go-forward", ({ sender }) => {
+  ipcMain.handle(IPC.GO_FORWARD, ({ sender }) => {
     const window = windowManager.fromWebContents(sender);
     window?.webviewContents?.navigationHistory.goForward();
   });
 
-  ipcMain.handle("history/reload", ({ sender }) => {
+  ipcMain.handle(IPC.RELOAD, ({ sender }) => {
     const window = windowManager.fromWebContents(sender);
     window?.webviewContents?.reload();
   });

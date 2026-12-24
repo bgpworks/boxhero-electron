@@ -1,15 +1,15 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app } from "electron";
 import { spawn, execSync } from "child_process";
 import path from "path";
 import log from "electron-log";
-import i18n from "./locales/i18next";
+
+import { isWindow } from "./envs";
 
 let labelPrinterProcess: ReturnType<typeof spawn> | null = null;
 
 function getBinaryPath(): string {
   const platform = process.platform;
-  const binaryName =
-    platform === "win32" ? "label_printer.exe" : "label_printer";
+  const binaryName = isWindow ? "label_printer.exe" : "label_printer";
 
   if (app.isPackaged) {
     return path.join(process.resourcesPath, platform, binaryName);
@@ -79,7 +79,7 @@ export function stopLabelPrinter(): void {
   child.stderr?.removeAllListeners();
   child.removeAllListeners();
 
-  if (process.platform === "win32") {
+  if (isWindow) {
     try {
       execSync(`taskkill /pid ${child.pid} /T /F`);
     } catch (_e) {
@@ -88,66 +88,4 @@ export function stopLabelPrinter(): void {
   } else {
     child.kill("SIGTERM");
   }
-}
-
-export function registerLabelPrinterIPC(printerPort: number | null): void {
-  ipcMain.handle("label-printer/print", async (_event, pdfBase64: string) => {
-    if (!printerPort) throw new Error(i18n.t("labelPrinter:error_not_started"));
-
-    const parentWin = BrowserWindow.fromWebContents(
-      _event.sender.hostWebContents ?? _event.sender
-    );
-
-    const printWin = new BrowserWindow({
-      width: 800,
-      height: 600,
-      show: false,
-      title: "Print",
-      autoHideMenuBar: true,
-      parent: parentWin || undefined,
-      modal: !!parentWin,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "printPreload.cjs"),
-      },
-    });
-
-    printWin.once("ready-to-show", () => {
-      printWin.show();
-    });
-
-    const closeHandler = (event: Electron.IpcMainEvent) => {
-      if (event.sender === printWin.webContents) {
-        printWin.close();
-        ipcMain.removeListener("close-print-window", closeHandler);
-      }
-    };
-    ipcMain.on("close-print-window", closeHandler);
-
-    printWin.webContents.on("before-input-event", (_event, input) => {
-      if (input.key === "Escape") {
-        printWin.close();
-      }
-    });
-
-    printWin.webContents.on("did-finish-load", () => {
-      printWin.webContents.send("pdf-data", pdfBase64);
-    });
-
-    const currentUrl = new URL(_event.sender.getURL());
-    const langCookies = await _event.sender.session.cookies.get({
-      name: "lang",
-      domain: currentUrl.hostname,
-    });
-    const locale = langCookies[0]?.value ?? app.getLocale();
-    printWin.loadURL(`http://127.0.0.1:${printerPort}/print?locale=${locale}`);
-
-    return new Promise<void>((resolve) => {
-      printWin.on("closed", () => {
-        ipcMain.removeListener("close-print-window", closeHandler);
-        resolve();
-      });
-    });
-  });
 }

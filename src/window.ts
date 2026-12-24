@@ -12,7 +12,9 @@ import path from "path";
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
 import { processPendingDeepLink } from "./deepLink";
 import { openExternalForAuth, shouldOpenForDesktopAuth } from "./desktopAuth";
+import type { NavStat, WindowStat } from "./electronAPI";
 import { isDev, isWindow } from "./envs";
+import { IPC } from "./ipcChannels";
 import i18n from "./locales/i18next";
 import { getContextMenu } from "./menu";
 import { getWindowState, saveWindowState } from "./windowState";
@@ -131,7 +133,7 @@ export class BoxHeroWindow extends BrowserWindow {
       );
   }
 
-  get windowStat() {
+  get windowStat(): WindowStat {
     return {
       isMaximized: this.isMaximized(),
       isFullScreen: this.isFullScreen(),
@@ -141,19 +143,21 @@ export class BoxHeroWindow extends BrowserWindow {
   private syncNavStat() {
     const history = this.webviewContents?.navigationHistory;
 
-    this.webContents.send("sync/nav-stat", {
+    const navStat: NavStat = {
       canGoBack: history?.canGoBack() ?? false,
       canGoForward: history?.canGoForward() ?? false,
-    });
+    };
+
+    this.webContents.send(IPC.SYNC_NAV_STAT, navStat);
   }
 
   private syncWindowStat() {
-    this.webContents.send("sync/window-stat", this.windowStat);
+    this.webContents.send(IPC.SYNC_WINDOW_STAT, this.windowStat);
   }
 
   private syncLoading() {
     this.webContents.send(
-      "sync/loading",
+      IPC.SYNC_LOADING,
       this.webviewContents?.isLoading() ?? true
     );
   }

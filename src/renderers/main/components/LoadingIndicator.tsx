@@ -49,9 +49,9 @@ const LoadingBar = styled.div`
 `;
 
 function LoadingIndicator() {
-  const { loading } = useLoadingStat();
+  const isLoading = useLoadingStat();
 
-  if (!loading) return null;
+  if (!isLoading) return null;
 
   return <LoadingBar />;
 }

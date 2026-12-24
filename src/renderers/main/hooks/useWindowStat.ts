@@ -1,32 +1,25 @@
 import { useEffect, useState } from "react";
 
-const initialStat = {
-  isFullScreen: false,
-  isMaximized: false,
-};
+import type { WindowStat } from "../../../electronAPI";
 
 const useWindowStat = () => {
-  const [{ isMaximized, isFullScreen }, setWinStat] = useState(initialStat);
-  const { getWindowStat } = window.electronAPI.window;
+  const [windowStat, setWindowStat] = useState<WindowStat>({
+    isMaximized: false,
+    isFullScreen: false,
+  });
 
   useEffect(() => {
-    getWindowStat().then((stat) => setWinStat(stat));
+    const { getWindowStat, onSyncWindowStat, offSyncWindowStat } =
+      window.electronAPI.window;
+    const listener = (_: unknown, stat: WindowStat) => setWindowStat(stat);
 
-    const listener = (_: unknown, stat: typeof initialStat) => {
-      setWinStat(stat);
-    };
+    getWindowStat().then(setWindowStat);
+    onSyncWindowStat(listener);
 
-    window.electronAPI.window.onSyncWindowStat(listener);
+    return () => offSyncWindowStat(listener);
+  }, []);
 
-    return () => {
-      window.electronAPI.window.offSyncWindowStat(listener);
-    };
-  }, [setWinStat, getWindowStat]);
-
-  return {
-    isMaximized,
-    isFullScreen,
-  };
+  return windowStat;
 };
 
 export default useWindowStat;

@@ -1,18 +1,19 @@
 import { ipcMain } from "electron";
 
+import { IPC } from "../ipcChannels";
 import { windowManager } from "../window";
 
 const initWindowIPC = () => {
   ipcMain.handle(
-    "window/get-stat",
+    IPC.GET_WINDOW_STAT,
     ({ sender }) => windowManager.fromWebContents(sender)?.windowStat
   );
 
-  ipcMain.handle("window/minimize", ({ sender }) => {
+  ipcMain.handle(IPC.MINIMIZE, ({ sender }) => {
     windowManager.fromWebContents(sender)?.minimize();
   });
 
-  ipcMain.handle("window/maximize", ({ sender }) => {
+  ipcMain.handle(IPC.MAXIMIZE, ({ sender }) => {
     const window = windowManager.fromWebContents(sender);
     if (!window) return;
 
@@ -23,11 +24,11 @@ const initWindowIPC = () => {
     }
   });
 
-  ipcMain.handle("window/close", ({ sender }) => {
+  ipcMain.handle(IPC.CLOSE, ({ sender }) => {
     windowManager.fromWebContents(sender)?.close();
   });
 
-  ipcMain.handle("window/toggle-maximize", ({ sender }) => {
+  ipcMain.handle(IPC.TOGGLE_MAXIMIZE, ({ sender }) => {
     const window = windowManager.fromWebContents(sender);
     if (!window) return;
 
