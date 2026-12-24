@@ -10,9 +10,9 @@
     "package": "electron-forge package",
     "make": "electron-forge make",
     "publish-app": "electron-forge release",
-    "lint": "oxlint",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "lint": "oxlint --disable-nested-config",
+    "format": "oxfmt --disable-nested-config",
+    "format:check": "oxfmt --disable-nested-config --check",
     "prepare": "husky",
     "setup:linux": "bash scripts/register-protocol-linux.sh",
     "setup:linux:unregister": "bash scripts/unregister-protocol-linux.sh"
