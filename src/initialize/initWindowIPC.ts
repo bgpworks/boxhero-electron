@@ -1,57 +1,43 @@
 import { ipcMain } from "electron";
 
-import { BoxHeroWindow, windowManager } from "../window";
+import { IPC } from "../ipcChannels";
+import { windowManager } from "../window";
 
 const initWindowIPC = () => {
-  ipcMain.handle("window/get-stat", () => {
-    const focusedWindow = windowManager.getFocusedWindow(BoxHeroWindow);
+  ipcMain.handle(
+    IPC.GET_WINDOW_STAT,
+    ({ sender }) => windowManager.fromWebContents(sender)?.windowStat
+  );
 
-    if (!focusedWindow) {
-      return {};
-    }
-
-    return focusedWindow.windowStat;
+  ipcMain.handle(IPC.MINIMIZE, ({ sender }) => {
+    windowManager.fromWebContents(sender)?.minimize();
   });
 
-  ipcMain.handle("window/minimize", () => {
-    const focusedWindow = windowManager.getFocusedWindow();
+  ipcMain.handle(IPC.MAXIMIZE, ({ sender }) => {
+    const window = windowManager.fromWebContents(sender);
+    if (!window) return;
 
-    if (!focusedWindow) return;
-
-    focusedWindow.minimize();
-  });
-
-  ipcMain.handle("window/maximize", () => {
-    const focusedWindow = windowManager.getFocusedWindow();
-
-    if (!focusedWindow) return;
-
-    if (focusedWindow.isMaximized()) {
-      focusedWindow.unmaximize();
+    if (window.isMaximized()) {
+      window.unmaximize();
     } else {
-      focusedWindow.maximize();
+      window.maximize();
     }
   });
 
-  ipcMain.handle("window/close", () => {
-    const focusedWindow = windowManager.getFocusedWindow();
-
-    if (!focusedWindow) return;
-
-    focusedWindow.close();
+  ipcMain.handle(IPC.CLOSE, ({ sender }) => {
+    windowManager.fromWebContents(sender)?.close();
   });
 
-  ipcMain.handle("window/toggle-maximize", () => {
-    const focusedWindow = windowManager.getFocusedWindow();
+  ipcMain.handle(IPC.TOGGLE_MAXIMIZE, ({ sender }) => {
+    const window = windowManager.fromWebContents(sender);
+    if (!window) return;
 
-    if (!focusedWindow) return;
-
-    if (focusedWindow.isFullScreen()) {
-      focusedWindow.setFullScreen(false);
-    } else if (focusedWindow.isMaximized()) {
-      focusedWindow.unmaximize();
+    if (window.isFullScreen()) {
+      window.setFullScreen(false);
+    } else if (window.isMaximized()) {
+      window.unmaximize();
     } else {
-      focusedWindow.maximize();
+      window.maximize();
     }
   });
 };

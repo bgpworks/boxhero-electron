@@ -1,166 +1,73 @@
 import {
   BrowserWindow,
-  BrowserWindowConstructorOptions,
-  webContents,
-  shell,
   dialog,
+  shell,
+  WebContents,
+  webContents,
 } from "electron";
 import log from "electron-log";
+import debounce from "lodash/debounce";
 import path from "path";
-import { fileURLToPath } from "url";
 
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
-import { pollUntil, PollingTimeoutError } from "./utils/polling";
-import { isDev, isWindow } from "./envs";
-import {
-  openExternalForAuth,
-  processPendingDeepLink,
-  shouldOpenForDesktopAuth,
-} from "./initialize/initDesktopAuth";
+import { processPendingDeepLink } from "./deepLink";
+import { openExternalForAuth, shouldOpenForDesktopAuth } from "./desktopAuth";
+import type { NavStat, WindowStat } from "./electronAPI";
+import { isDev, isWindows } from "./envs";
+import { IPC } from "./ipcChannels";
 import i18n from "./locales/i18next";
 import { getContextMenu } from "./menu";
-import {
-  getBoundingRect,
-  getWindowState,
-  saveIsMaximized,
-  savePosition,
-  savePositionDebounced,
-  saveSize,
-  saveSizeDebounced,
-} from "./windowState";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-type ViteWindowConstructor<T extends ViteWindow = ViteWindow> = new (
-  ...args: unknown[]
-) => T;
+import { getWindowState, saveWindowState } from "./windowState";
 
 class WindowManager {
-  private registry: Map<ViteWindowConstructor, ViteWindow[]> = new Map();
+  private windows: BoxHeroWindow[] = [];
 
-  getWindows<T extends ViteWindowConstructor>(
-    typeClass?: T
-  ): InstanceType<T>[] {
-    if (!typeClass) {
-      return [...this.registry.values()].flat() as InstanceType<T>[];
+  open(): BoxHeroWindow {
+    const focusedWindow = this.getFocusedWindow();
+    const newWindow = new BoxHeroWindow();
+
+    if (focusedWindow) {
+      const { x, y } = focusedWindow.getBounds();
+      newWindow.setPosition(x + 50, y + 50);
     }
 
-    const windows = this.registry.get(typeClass) ?? [];
-    this.registry.set(typeClass, windows);
-
-    return windows as InstanceType<T>[];
-  }
-
-  private register(typeClass: ViteWindowConstructor, window: ViteWindow) {
-    const windows = this.getWindows(typeClass);
-    windows.push(window);
-
-    window.windowManager = this;
-    window.afterRegister();
-
-    log.debug(
-      `new ${typeClass.name} registered. [currently ${this.getSize(
-        typeClass
-      )} windows opened]`
-    );
-
-    return windows;
-  }
-
-  private unregister(
-    typeClass: ViteWindowConstructor,
-    targetWindow: ViteWindow
-  ) {
-    const windows = this.getWindows(typeClass);
-
-    this.registry.set(
-      typeClass,
-      windows.filter((window) => window !== targetWindow)
-    );
-
-    log.debug(
-      `${typeClass.name} unregistered [currently ${this.getSize(
-        typeClass
-      )} windows left]`
-    );
-
-    return this.getWindows(typeClass);
-  }
-
-  open<T extends ViteWindowConstructor>(
-    typeClass: T,
-    ...args: ConstructorParameters<T>
-  ) {
-    const newWindow = new typeClass(...args);
-
-    this.register(typeClass, newWindow);
+    this.windows.push(newWindow);
+    log.debug(`Window opened. [currently ${this.windows.length} windows]`);
 
     newWindow.once("closed", () => {
-      this.unregister(typeClass, newWindow);
+      this.windows = this.windows.filter((window) => window !== newWindow);
+      log.debug(`Window closed. [currently ${this.windows.length} windows]`);
     });
 
     return newWindow;
   }
 
-  getFocusedWindow<T extends ViteWindowConstructor>(
-    typeClass?: T
-  ): InstanceType<T> | undefined {
-    const windows = this.getWindows(typeClass);
-
-    return windows.find((window) => window.isFocused());
+  /** 가장 먼저 열린 창 */
+  getFirstWindow(): BoxHeroWindow | undefined {
+    return this.windows[0];
   }
 
-  getSize(typeClass?: ViteWindowConstructor) {
-    const windows = this.getWindows(typeClass);
+  getFocusedWindow() {
+    return this.windows.find((window) => window.isFocused());
+  }
 
-    return windows.length;
+  /** 타이틀바 페이지의 webContents로 그 창을 찾는다 */
+  fromWebContents(contents: WebContents) {
+    return this.windows.find((window) => window.webContents === contents);
   }
 }
 
-abstract class ViteWindow extends BrowserWindow {
-  windowManager?: WindowManager;
+const isBoxHeroHost = (url: URL) =>
+  /\.boxhero\.io$/i.test(url.hostname) ||
+  (isDev && url.hostname === "localhost");
 
-  constructor(
-    readonly rendererPath: string,
-    readonly options?: BrowserWindowConstructorOptions
-  ) {
-    super(options);
-
-    if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-      this.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}${this.rendererPath}`);
-    } else {
-      this.loadFile(
-        path.join(
-          __dirname,
-          `../renderer/${MAIN_WINDOW_VITE_NAME}${this.rendererPath}`
-        )
-      );
-    }
-  }
-
-  get webviewContents() {
-    const childView = webContents
-      .getAllWebContents()
-      .find(
-        (wc) =>
-          wc.getType() === "webview" && wc.hostWebContents === this.webContents
-      );
-
-    return childView;
-  }
-
-  abstract afterRegister(): void | Promise<void>;
-}
-
-export class BoxHeroWindow extends ViteWindow {
-  private shouldRestoreMaximized: boolean;
-
+export class BoxHeroWindow extends BrowserWindow {
   constructor() {
-    const prevWindowState = getWindowState();
+    const { size, position, isMaximized } = getWindowState();
 
-    super("/templates/main.html", {
-      ...prevWindowState.size,
-      ...prevWindowState.position,
+    super({
+      ...size,
+      ...position,
       show: false,
       minWidth: MIN_WINDOW_WIDTH,
       minHeight: MIN_WINDOW_HEIGHT,
@@ -168,266 +75,226 @@ export class BoxHeroWindow extends ViteWindow {
       webPreferences: {
         devTools: isDev,
         webviewTag: true,
-        preload: path.join(__dirname, "preload.js"),
+        preload: path.join(__dirname, "preload.cjs"),
       },
       backgroundColor: "#282c42",
-      ...(isWindow ? { frame: false } : { titleBarStyle: "hiddenInset" }),
-    });
-
-    this.shouldRestoreMaximized = prevWindowState.isMaximized ?? false;
-  }
-
-  afterRegister(): void {
-    if (!this.windowManager) return;
-
-    const focusedWindow = this.windowManager.getFocusedWindow(BoxHeroWindow);
-
-    if (focusedWindow) {
-      const { x, y } = focusedWindow.getBounds();
-      this.setPosition(x + 50, y + 50);
-    }
-
-    // webview에 labelPrinter preload 스크립트 주입
-    this.webContents.on("will-attach-webview", (_event, webPreferences) => {
-      webPreferences.preload = path.join(__dirname, "webviewPreload.js");
-    });
-
-    this.webContents.on("did-finish-load", () => {
-      this.initPersistWindowState();
-      // webview가 준비될 때까지 대기 후 이벤트 초기화
-      void this.waitForWebviewAndInitEvents().catch((error) => {
-        log.error("Unexpected error in waitForWebviewAndInitEvents:", error);
-      });
-      // 웹뷰가 로드되면 배경색을 제거
-      this.setBackgroundColor("transparent");
+      ...(isWindows ? { frame: false } : { titleBarStyle: "hiddenInset" }),
     });
 
     this.once("ready-to-show", () => {
-      if (this.shouldRestoreMaximized) {
+      if (isMaximized) {
         this.maximize();
       }
       this.show();
     });
+
+    this.initHistoryGestures();
+
+    this.webContents.on("will-attach-webview", (_event, webPreferences) => {
+      webPreferences.preload = path.join(__dirname, "webviewPreload.cjs");
+    });
+
+    this.webContents.on("did-attach-webview", (_event, webview) => {
+      this.initWebview(webview);
+    });
+
+    this.webContents.once("did-finish-load", () => {
+      this.initPersistWindowState();
+    });
+
+    this.webContents.on("did-finish-load", () => {
+      // 타이틀바가 듣기 전에 지나간 변화가 있을 수 있으므로 현재 상태를 전달
+      this.syncNavStat();
+      this.syncWindowStat();
+      this.syncLoading();
+
+      this.setBackgroundColor("transparent");
+      processPendingDeepLink();
+    });
+
+    if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
+      this.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}/templates/main.html`);
+    } else {
+      this.loadFile(
+        path.join(
+          __dirname,
+          `../renderer/${MAIN_WINDOW_VITE_NAME}/templates/main.html`
+        )
+      );
+    }
   }
 
-  get navStat() {
-    const canGoBack =
-      this.webviewContents?.navigationHistory.canGoBack() ?? false;
-    const canGoForward =
-      this.webviewContents?.navigationHistory.canGoForward() ?? false;
-
-    return {
-      canGoBack,
-      canGoForward,
-    };
+  /** 웹앱이 떠 있는 webview의 webContents. 아직 붙지 않았으면 undefined */
+  get webviewContents() {
+    return webContents
+      .getAllWebContents()
+      .find(
+        (contents) =>
+          contents.getType() === "webview" &&
+          contents.hostWebContents === this.webContents
+      );
   }
 
-  get windowStat() {
-    const isMaximized = this.isMaximized();
-    const isFullScreen = this.isFullScreen();
-
+  get windowStat(): WindowStat {
     return {
-      isMaximized,
-      isFullScreen,
+      isMaximized: this.isMaximized(),
+      isFullScreen: this.isFullScreen(),
     };
   }
 
   private syncNavStat() {
-    this.webContents.send("sync/nav-stat", this.navStat);
-  }
+    const history = this.webviewContents?.navigationHistory;
 
-  private syncWindowsStat() {
-    this.webContents.send("sync/window-stat", this.windowStat);
-  }
-
-  /**
-   * webviewContents가 준비될 때까지 대기 후 initEvents 호출
-   */
-  private async waitForWebviewAndInitEvents(): Promise<void> {
-    try {
-      await pollUntil(() => this.webviewContents);
-    } catch (error) {
-      if (error instanceof PollingTimeoutError) {
-        log.warn("Timeout waiting for webview, initializing events anyway");
-      } else {
-        throw error;
-      }
-    }
-    this.initEvents();
-  }
-
-  private initEvents() {
-    this.syncNavStat();
-    this.syncWindowsStat();
-
-    this.removeAllListeners("resize").on(
-      "resize",
-      this.syncWindowsStat.bind(this)
-    );
-
-    if (!this.webviewContents) {
-      log.warn("webviewContents not available, skipping webview event setup");
-      // webviewContents 없어도 pending deep link는 처리 시도
-      processPendingDeepLink();
-      return;
-    }
-
-    this.removeAllListeners("app-command").on("app-command", (e, cmd) => {
-      const navHistory = this.webviewContents?.navigationHistory;
-      if (cmd === "browser-backward" && navHistory?.canGoBack()) {
-        navHistory.goBack();
-      } else if (cmd === "browser-forward" && navHistory?.canGoForward()) {
-        navHistory.goForward();
-      }
-    });
-
-    this.removeAllListeners("swipe").on("swipe", (e, direction) => {
-      const navHistory = this.webviewContents?.navigationHistory;
-      if (direction === "left" && navHistory?.canGoBack()) {
-        navHistory.goBack();
-      } else if (direction === "right" && navHistory?.canGoForward()) {
-        navHistory.goForward();
-      }
-    });
-
-    const shouldOpenExternally = (url: URL) => {
-      const isAllowedHost =
-        /\.boxhero\.io$/i.test(url.hostname) ||
-        (isDev && url.hostname === "localhost");
-      const hasOpenExternalFlag =
-        url.searchParams.get("open_external") === "true";
-
-      return hasOpenExternalFlag && isAllowedHost;
+    const navStat: NavStat = {
+      canGoBack: history?.canGoBack() ?? false,
+      canGoForward: history?.canGoForward() ?? false,
     };
 
-    this.webviewContents.setWindowOpenHandler(({ url }) => {
-      try {
-        const parsedURL = new URL(url);
+    this.webContents.send(IPC.SYNC_NAV_STAT, navStat);
+  }
 
-        if (shouldOpenExternally(parsedURL)) {
-          shell.openExternal(url);
-          return { action: "deny" };
-        }
+  private syncWindowStat() {
+    this.webContents.send(IPC.SYNC_WINDOW_STAT, this.windowStat);
+  }
 
-        return { action: "allow" };
-      } catch (_e) {
-        return { action: "allow" };
+  private syncLoading() {
+    this.webContents.send(
+      IPC.SYNC_LOADING,
+      this.webviewContents?.isLoading() ?? true
+    );
+  }
+
+  /** 마우스의 뒤로/앞으로 버튼(Windows)과 트랙패드 스와이프(macOS) */
+  private initHistoryGestures() {
+    this.on("app-command", (_event, command) => {
+      const history = this.webviewContents?.navigationHistory;
+      if (command === "browser-backward") history?.goBack();
+      if (command === "browser-forward") history?.goForward();
+    });
+
+    this.on("swipe", (_event, direction) => {
+      const history = this.webviewContents?.navigationHistory;
+      if (direction === "left") history?.goBack();
+      if (direction === "right") history?.goForward();
+    });
+  }
+
+  private initWebview(webview: WebContents) {
+    webview.on("did-navigate", () => this.syncNavStat());
+    webview.on("did-navigate-in-page", () => this.syncNavStat());
+    webview.on("did-start-loading", () => this.syncLoading());
+    webview.on("did-stop-loading", () => this.syncLoading());
+
+    webview.on("context-menu", (_event, { x, y }) => {
+      getContextMenu().popup({ x, y });
+    });
+
+    webview.on("will-navigate", (event, url) => {
+      const parsedUrl = URL.parse(url);
+      if (!parsedUrl || !isBoxHeroHost(parsedUrl)) return;
+
+      if (shouldOpenForDesktopAuth(parsedUrl)) {
+        event.preventDefault();
+        openExternalForAuth(url);
       }
     });
 
-    this.webviewContents
-      .removeAllListeners("did-create-window")
-      .on("did-create-window", (window, detail) => {
-        if (detail.disposition !== "foreground-tab") return;
+    webview.setWindowOpenHandler(({ url }) => {
+      const parsedUrl = URL.parse(url);
+      const opensExternally =
+        parsedUrl?.searchParams.get("open_external") === "true" &&
+        isBoxHeroHost(parsedUrl);
 
+      if (!opensExternally) return { action: "allow" };
+
+      shell.openExternal(url);
+      return { action: "deny" };
+    });
+
+    webview.on("did-create-window", (window, { disposition }) => {
+      if (disposition === "foreground-tab") {
         const [width, height] = window.getSize();
 
         window.setMinimumSize(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
-
         window.setSize(
           Math.max(width, MIN_WINDOW_WIDTH),
           Math.max(height, MIN_WINDOW_HEIGHT)
         );
-      })
-      .on("did-create-window", (window, detail) => {
-        if (detail.disposition === "default") return;
+      }
 
+      if (disposition !== "default") {
         window.setMenuBarVisibility(false);
-      })
-      .on("did-create-window", (window) => {
-        window.webContents.on("will-prevent-unload", (event) => {
-          const choice = dialog.showMessageBoxSync(window, {
-            type: "question",
-            buttons: [
-              i18n.t("beforeunload_leave", { ns: "window" }),
-              i18n.t("beforeunload_cancel", { ns: "window" }),
-            ],
-            defaultId: 0,
-            message: i18n.t("beforeunload_title", { ns: "window" }),
-            detail: i18n.t("beforeunload_message", { ns: "window" }),
-          });
-          if (choice === 0) {
-            event.preventDefault();
-          }
+      }
+
+      window.webContents.on("will-prevent-unload", (event) => {
+        const choice = dialog.showMessageBoxSync(window, {
+          type: "question",
+          buttons: [
+            i18n.t("window:beforeunload_leave"),
+            i18n.t("window:beforeunload_cancel"),
+          ],
+          defaultId: 0,
+          message: i18n.t("window:beforeunload_title"),
+          detail: i18n.t("window:beforeunload_message"),
         });
-      });
 
-    this.webviewContents
-      .removeAllListeners("did-navigate")
-      .on("did-navigate", this.syncNavStat.bind(this));
-
-    this.webviewContents
-      .removeAllListeners("did-navigate-in-page")
-      .on("did-navigate-in-page", this.syncNavStat.bind(this));
-
-    this.webviewContents
-      .removeAllListeners("context-menu")
-      .on("context-menu", (_, { x, y }) => {
-        getContextMenu(i18n).popup({ x, y });
-      });
-
-    this.webviewContents
-      .removeAllListeners("did-start-loading")
-      .on("did-start-loading", () => {
-        this.webContents.send("sync/loading", true);
-      });
-
-    this.webviewContents
-      .removeAllListeners("did-stop-loading")
-      .on("did-stop-loading", () => {
-        this.webContents.send("sync/loading", false);
-      });
-
-    this.webviewContents
-      .removeAllListeners("will-navigate")
-      .on("will-navigate", (event, url) => {
-        try {
-          const parsedUrl = new URL(url);
-          const isAllowedHost =
-            /\.boxhero\.io$/i.test(parsedUrl.hostname) ||
-            (isDev && parsedUrl.hostname === "localhost");
-
-          if (isAllowedHost && shouldOpenForDesktopAuth(parsedUrl)) {
-            event.preventDefault();
-            openExternalForAuth(url);
-          }
-        } catch (error) {
-          log.warn(`Failed to parse navigation URL: ${url}`, error);
+        if (choice === 0) {
+          event.preventDefault();
         }
       });
+    });
+  }
 
-    log.debug("ViewEvent updated.");
-
-    // 모든 이벤트 리스너 등록 후 pending deep link 처리
-    processPendingDeepLink();
+  private saveBounds() {
+    const { x, y, width, height } = this.isFullScreen()
+      ? this.getNormalBounds()
+      : this.getBounds();
+    saveWindowState({ position: { x, y }, size: { width, height } });
   }
 
   private initPersistWindowState() {
-    this.removeAllListeners("close").once("close", () => {
-      const isMaximized = this.isMaximized();
-      saveIsMaximized(isMaximized);
+    // 전체 화면에서는 isMaximized()가 false이므로, 들어가기 전의 값을 기억해 둔다
+    let wasMaximized = this.isMaximized();
+
+    // 최대화 애니메이션 중에는 isMaximized()가 아직 false이므로, 움직임이 멈춘 뒤에 확인한다
+    const saveBoundsWhenSettled = debounce(() => {
+      // 닫히는 중에도 move, resize가 올 수 있다
+      if (this.isDestroyed()) return;
+      if (this.isFullScreen()) return;
+
+      wasMaximized = this.isMaximized();
+      if (!wasMaximized) this.saveBounds();
+    }, 300);
+
+    this.once("close", () => {
+      saveBoundsWhenSettled.cancel();
+
+      const isMaximized = this.isFullScreen()
+        ? wasMaximized
+        : this.isMaximized();
+      saveWindowState({ isMaximized });
 
       // 최대화 상태일 때는 position/size를 저장하지 않음
       // (최대화 상태의 bounds는 OS에 따라 음수 좌표 등 비정상 값일 수 있음)
-      if (!isMaximized) {
-        const { x, y, width, height } = getBoundingRect(this);
-        saveSize(width, height);
-        savePosition(x, y);
-      }
+      if (!isMaximized) this.saveBounds();
     });
 
-    this.removeAllListeners("resize").on("resize", () => {
-      // 최대화 상태에서는 저장하지 않음
-      if (this.isMaximized()) return;
-      const { width, height } = getBoundingRect(this);
-      saveSizeDebounced(width, height);
+    this.on("resize", () => {
+      this.syncWindowStat();
+      saveBoundsWhenSettled();
     });
 
-    this.removeAllListeners("move").on("move", () => {
-      // 최대화 상태에서는 저장하지 않음
-      if (this.isMaximized()) return;
-      const { x, y } = getBoundingRect(this);
-      savePositionDebounced(x, y);
+    // 옮기자마자 최대화하면 멈춘 뒤에는 최대화 상태라 저장되지 않으므로, 위치는 움직일 때 읽어 둔다
+    const savePosition = debounce((x: number, y: number) => {
+      saveWindowState({ position: { x, y } });
+    }, 300);
+
+    this.on("move", () => {
+      saveBoundsWhenSettled();
+
+      if (this.isMaximized() || this.isFullScreen()) return;
+      const { x, y } = this.getBounds();
+      savePosition(x, y);
     });
   }
 }

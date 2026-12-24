@@ -11,25 +11,27 @@ import menu_ko from "./ko/menu.json";
 import updater_ko from "./ko/updater.json";
 import window_ko from "./ko/window.json";
 
-export const initI18n = async () => {
-  if (i18n.isInitialized) return;
-  await i18n.init({
-    ns: ["menu"],
+export const initI18n = (locale: string) =>
+  i18n.init({
+    lng: locale,
     fallbackLng: "en",
-    saveMissing: true,
     supportedLngs: ["en", "ko"],
+    resources: {
+      en: {
+        auth: auth_en,
+        labelPrinter: labelPrinter_en,
+        menu: menu_en,
+        updater: updater_en,
+        window: window_en,
+      },
+      ko: {
+        auth: auth_ko,
+        labelPrinter: labelPrinter_ko,
+        menu: menu_ko,
+        updater: updater_ko,
+        window: window_ko,
+      },
+    },
   });
-
-  i18n.addResourceBundle("en", "auth", auth_en);
-  i18n.addResourceBundle("ko", "auth", auth_ko);
-  i18n.addResourceBundle("en", "labelPrinter", labelPrinter_en);
-  i18n.addResourceBundle("ko", "labelPrinter", labelPrinter_ko);
-  i18n.addResourceBundle("en", "menu", menu_en);
-  i18n.addResourceBundle("ko", "menu", menu_ko);
-  i18n.addResourceBundle("en", "updater", updater_en);
-  i18n.addResourceBundle("ko", "updater", updater_ko);
-  i18n.addResourceBundle("en", "window", window_en);
-  i18n.addResourceBundle("ko", "window", window_ko);
-};
 
 export default i18n;

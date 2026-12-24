@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "trailingComma": "es5",
+  "tabWidth": 2,
+  "semi": true,
+  "singleQuote": false,
+  "bracketSameLine": true,
+  "singleAttributePerLine": true,
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [".claude", "*.html", "*.yaml", "*.yml"]
+}

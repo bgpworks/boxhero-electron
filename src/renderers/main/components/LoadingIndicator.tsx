@@ -1,4 +1,3 @@
-import React from "react";
 import { keyframes, styled } from "styled-components";
 
 import { COLORS, TITLEBAR_HEIGHT } from "../constants";
@@ -49,9 +48,9 @@ const LoadingBar = styled.div`
 `;
 
 function LoadingIndicator() {
-  const { initialized, loading } = useLoadingStat();
+  const isLoading = useLoadingStat();
 
-  if (!loading && initialized) return null;
+  if (!isLoading) return null;
 
   return <LoadingBar />;
 }

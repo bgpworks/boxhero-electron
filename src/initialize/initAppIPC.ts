@@ -1,23 +1,19 @@
 import { app, ipcMain, shell } from "electron";
 
-import i18n from "../locales/i18next";
+import { IPC } from "../ipcChannels";
 import { getMainMenu } from "../menu";
 
 const initAppIPC = () => {
-  ipcMain.handle("app/open-main-menu", () => {
-    getMainMenu(i18n).popup({
+  ipcMain.handle(IPC.OPEN_MAIN_MENU, () => {
+    getMainMenu().popup({
       x: 20,
       y: 38,
     });
   });
 
-  ipcMain.handle("app/change-language", (_, lng: string) => {
-    i18n.changeLanguage(lng);
-  });
+  ipcMain.handle(IPC.GET_APP_LOCALE, () => app.getLocale());
 
-  ipcMain.handle("app/get-app-locale", () => app.getLocale());
-
-  ipcMain.handle("app/open-external-link", (_, url: string) =>
+  ipcMain.handle(IPC.OPEN_EXTERNAL_LINK, (_, url: string) =>
     shell.openExternal(url)
   );
 };

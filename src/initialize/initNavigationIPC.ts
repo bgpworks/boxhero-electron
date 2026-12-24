@@ -1,30 +1,22 @@
 import { ipcMain } from "electron";
 
-import { BoxHeroWindow, windowManager } from "../window";
+import { IPC } from "../ipcChannels";
+import { windowManager } from "../window";
 
 const initNavigationIPC = () => {
-  ipcMain.handle("history/go-back", () => {
-    const focusedWindow = windowManager.getFocusedWindow(BoxHeroWindow);
-
-    if (!focusedWindow) return;
-
-    focusedWindow.webviewContents?.navigationHistory.goBack();
+  ipcMain.handle(IPC.GO_BACK, ({ sender }) => {
+    const window = windowManager.fromWebContents(sender);
+    window?.webviewContents?.navigationHistory.goBack();
   });
 
-  ipcMain.handle("history/go-forward", () => {
-    const focusedWindow = windowManager.getFocusedWindow(BoxHeroWindow);
-
-    if (!focusedWindow) return;
-
-    focusedWindow.webviewContents?.navigationHistory.goForward();
+  ipcMain.handle(IPC.GO_FORWARD, ({ sender }) => {
+    const window = windowManager.fromWebContents(sender);
+    window?.webviewContents?.navigationHistory.goForward();
   });
 
-  ipcMain.handle("history/reload", () => {
-    const focusedWindow = windowManager.getFocusedWindow(BoxHeroWindow);
-
-    if (!focusedWindow) return;
-
-    focusedWindow.webviewContents?.reload();
+  ipcMain.handle(IPC.RELOAD, ({ sender }) => {
+    const window = windowManager.fromWebContents(sender);
+    window?.webviewContents?.reload();
   });
 };
 

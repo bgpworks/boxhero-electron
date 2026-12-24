@@ -1,21 +1,19 @@
-import React from "react";
-
-import { isMac, isWindow } from "../../envs";
-import MenuButton from "./Buttons/MenuButton";
-import RestoreButton from "./Buttons/RestoreButton";
+import { isMac, isWindows } from "../../envs";
 import Container from "./Container";
+import MenuButton from "./MenuButton";
 import NavigationControls from "./NavigationControls";
+import RestoreButton from "./RestoreButton";
 import WindowControls from "./WindowControls";
 
-const TitleBar: React.FC = () => {
+function TitleBar() {
   return (
     <Container>
-      {isWindow && <MenuButton />}
+      {isWindows && <MenuButton />}
       <NavigationControls />
-      {isWindow && <WindowControls />}
+      {isWindows && <WindowControls />}
       {isMac && <RestoreButton />}
     </Container>
   );
-};
+}
 
 export default TitleBar;

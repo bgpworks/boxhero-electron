@@ -1,11 +1,9 @@
-import { app, BrowserWindow, screen } from "electron";
+import { app, screen } from "electron";
 import log from "electron-log";
-import fs, { writeFileSync } from "fs";
-import debounce from "lodash/debounce";
+import fs from "fs";
 import path from "path";
 
-const lastWindowStateFileName = "window_state.json";
-let lastWindowStateFilePath: string;
+const WINDOW_STATE_FILE_NAME = "window_state.json";
 
 const MINIMUM_VISIBLE_SIZE = 200;
 const DEFAULT_WIDTH = 1200;
@@ -77,97 +75,47 @@ const isWindowWithinBounds = (state: WindowState): boolean => {
   });
 };
 
-const readWindowState = (
-  defaultState: WindowState = getDefaultState()
-): WindowState => {
-  let windowStateTmp: Partial<WindowState> = {};
+const getWindowStatePath = () =>
+  path.resolve(app.getPath("userData"), WINDOW_STATE_FILE_NAME);
+
+const readWindowState = (): WindowState => {
+  const defaultState = getDefaultState();
 
   try {
-    const lastWindowStateFilePath = getWindowStatePath();
-    const logText = fs.readFileSync(lastWindowStateFilePath, "utf-8");
+    const savedState = JSON.parse(
+      fs.readFileSync(getWindowStatePath(), "utf-8")
+    );
 
-    windowStateTmp = JSON.parse(logText);
-
-    if (typeof windowStateTmp !== "object")
-      throw new Error("typeof windowStateTmp !== 'object'");
+    return { ...defaultState, ...savedState };
   } catch (e) {
     log.error(`Failed to read window state [${(e as Error).message}]`);
     return defaultState;
   }
-
-  return { ...defaultState, ...windowStateTmp };
 };
 
-export const getWindowState = (
-  defaultState: WindowState = getDefaultState()
-): WindowState => {
-  const savedState = readWindowState(defaultState);
+export const getWindowState = (): WindowState => {
+  const savedState = readWindowState();
 
   // 화면 밖이면 기본값 사용
   if (!isWindowWithinBounds(savedState)) {
     log.debug("Window is out of bounds, using default state");
-    return defaultState;
+    return getDefaultState();
   }
 
   return savedState;
 };
 
-const getWindowStatePath = () => {
-  if (lastWindowStateFilePath) return lastWindowStateFilePath;
+export const saveWindowState = (changes: Partial<WindowState>) => {
+  const newState = { ...readWindowState(), ...changes };
 
-  lastWindowStateFilePath = path.resolve(
-    app.getPath("userData"),
-    lastWindowStateFileName
-  );
-
-  return lastWindowStateFilePath;
-};
-
-const setWindowState = <k extends keyof WindowState>(
-  key: k,
-  value: WindowState[k]
-) => {
-  const statePath = getWindowStatePath();
-  const prevState = readWindowState();
-  const newState = {
-    ...prevState,
-    ...{ [key]: value },
-  };
-
-  const logJson = JSON.stringify(newState, null, 2);
   try {
-    writeFileSync(statePath, logJson, "utf-8");
+    fs.writeFileSync(
+      getWindowStatePath(),
+      JSON.stringify(newState, null, 2),
+      "utf-8"
+    );
+    log.debug("Saved the window state", changes);
   } catch (e) {
-    // silent fail
     log.error(`Failed to write window state [${(e as Error).message}]`);
-    return;
   }
-};
-
-export const saveSize = (width: number, height: number) => {
-  setWindowState("size", { width, height });
-
-  log.debug(`Saved the window size [width : ${width} , height : ${height}]`);
-};
-
-export const savePosition = (x: number, y: number) => {
-  setWindowState("position", { x, y });
-
-  log.debug(`Saved the window position [x : ${x} , y : ${y}]`);
-};
-
-export const saveIsMaximized = (isMaximized: boolean) => {
-  setWindowState("isMaximized", isMaximized);
-
-  log.debug(`Saved the window isMaximized [${isMaximized}]`);
-};
-
-export const saveSizeDebounced = debounce(saveSize, 300);
-export const savePositionDebounced = debounce(savePosition, 300);
-
-export const getBoundingRect = (targetWindow: BrowserWindow) => {
-  const [x, y] = targetWindow.getPosition();
-  const [width, height] = targetWindow.getSize();
-
-  return { x, y, width, height };
 };

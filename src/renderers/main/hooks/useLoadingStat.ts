@@ -1,32 +1,19 @@
 import { useEffect, useState } from "react";
 
-const initialStat = {
-  loading: false,
-  initialized: false,
-};
-
 const useLoadingStat = () => {
-  const [{ loading, initialized }, setState] = useState(initialStat);
+  // 첫 로딩이 끝났다는 이벤트를 받기 전까지는 로딩 중으로 간주
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const handler = (_: unknown, loadingFromEvent: boolean) => {
-      setState((prev) => ({
-        loading: loadingFromEvent,
-        initialized: prev.initialized || (prev.loading && !loadingFromEvent),
-      }));
-    };
+    const { onSyncLoading, offSyncLoading } = window.electronAPI.loading;
+    const listener = (_: unknown, loading: boolean) => setIsLoading(loading);
 
-    window.electronAPI.loading.onSyncLoading(handler);
+    onSyncLoading(listener);
 
-    return () => {
-      window.electronAPI.loading.offSyncLoading(handler);
-    };
-  }, [setState]);
+    return () => offSyncLoading(listener);
+  }, []);
 
-  return {
-    loading,
-    initialized,
-  };
+  return isLoading;
 };
 
 export default useLoadingStat;

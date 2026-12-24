@@ -1,29 +1,23 @@
 import { useEffect, useState } from "react";
 
-const initialStat = {
-  canGoBack: false,
-  canGoForward: false,
-};
+import type { NavStat } from "../../../electronAPI";
 
 const useNavStat = () => {
-  const [{ canGoBack, canGoForward }, setNavState] = useState(initialStat);
+  const [navStat, setNavStat] = useState<NavStat>({
+    canGoBack: false,
+    canGoForward: false,
+  });
 
   useEffect(() => {
-    const listener = (_: unknown, stat: typeof initialStat) => {
-      setNavState(stat);
-    };
+    const { onSyncNav, offSyncNav } = window.electronAPI.navigation;
+    const listener = (_: unknown, stat: NavStat) => setNavStat(stat);
 
-    window.electronAPI.navigation.onSyncNav(listener);
+    onSyncNav(listener);
 
-    return () => {
-      window.electronAPI.navigation.offSyncNav(listener);
-    };
-  }, [setNavState]);
+    return () => offSyncNav(listener);
+  }, []);
 
-  return {
-    canGoBack,
-    canGoForward,
-  };
+  return navStat;
 };
 
 export default useNavStat;

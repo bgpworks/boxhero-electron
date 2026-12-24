@@ -1,15 +1,14 @@
 import { app, Menu } from "electron";
 
 import { isMac } from "../envs";
-import i18n from "../locales/i18next";
 import { getDockMenu, getMainMenu } from "../menu";
 
 function initMenu() {
-  const appMenu = getMainMenu(i18n);
+  const appMenu = getMainMenu();
   Menu.setApplicationMenu(appMenu);
 
   if (isMac && app.dock) {
-    const dockMenu = getDockMenu(i18n);
+    const dockMenu = getDockMenu();
     app.dock.setMenu(dockMenu);
   }
 }
