@@ -7,7 +7,7 @@ import {
   shell,
 } from "electron";
 
-import { isBeta, isDev, isMac, isWindow } from "./envs";
+import { isBeta, isDev, isMac, isWindows } from "./envs";
 import i18n from "./locales/i18next";
 import { updater } from "./updater";
 import { BoxHeroWindow, windowManager } from "./window";
@@ -191,7 +191,7 @@ export const getMainMenu = () => {
 
   const mainMenuTemplate: MenuItemConstructorOptions[] = [
     appMenu,
-    ...(isWindow ? appInformationMenu : []),
+    ...(isWindows ? appInformationMenu : []),
     fileMenu,
     editMenu,
     viewMenu,
@@ -200,7 +200,7 @@ export const getMainMenu = () => {
     {
       label: i18n.t("menu:appmenu_quit", { appName }),
       role: "quit",
-      visible: isWindow,
+      visible: isWindows,
     },
   ];
 

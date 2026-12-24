@@ -3,13 +3,13 @@ import { spawn, execSync } from "child_process";
 import path from "path";
 import log from "electron-log";
 
-import { isWindow } from "./envs";
+import { isWindows } from "./envs";
 
 let labelPrinterProcess: ReturnType<typeof spawn> | null = null;
 
 function getBinaryPath(): string {
   const platform = process.platform;
-  const binaryName = isWindow ? "label_printer.exe" : "label_printer";
+  const binaryName = isWindows ? "label_printer.exe" : "label_printer";
 
   if (app.isPackaged) {
     return path.join(process.resourcesPath, platform, binaryName);
@@ -79,7 +79,7 @@ export function stopLabelPrinter(): void {
   child.stderr?.removeAllListeners();
   child.removeAllListeners();
 
-  if (isWindow) {
+  if (isWindows) {
     try {
       execSync(`taskkill /pid ${child.pid} /T /F`);
     } catch (_e) {

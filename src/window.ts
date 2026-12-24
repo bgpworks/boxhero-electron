@@ -13,7 +13,7 @@ import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
 import { processPendingDeepLink } from "./deepLink";
 import { openExternalForAuth, shouldOpenForDesktopAuth } from "./desktopAuth";
 import type { NavStat, WindowStat } from "./electronAPI";
-import { isDev, isWindow } from "./envs";
+import { isDev, isWindows } from "./envs";
 import { IPC } from "./ipcChannels";
 import i18n from "./locales/i18next";
 import { getContextMenu } from "./menu";
@@ -76,7 +76,7 @@ export class BoxHeroWindow extends BrowserWindow {
         preload: path.join(__dirname, "preload.cjs"),
       },
       backgroundColor: "#282c42",
-      ...(isWindow ? { frame: false } : { titleBarStyle: "hiddenInset" }),
+      ...(isWindows ? { frame: false } : { titleBarStyle: "hiddenInset" }),
     });
 
     this.once("ready-to-show", () => {
