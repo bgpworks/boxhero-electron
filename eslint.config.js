@@ -10,7 +10,6 @@ export default defineConfig(
   {
     ignores: [
       "node_modules/**",
-      "dist/**",
       "out/**",
       ".vite/**",
       "*.config.js",
