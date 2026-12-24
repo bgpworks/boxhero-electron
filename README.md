@@ -22,6 +22,14 @@ Electron 바이너리는 `npm install`이 아니라 `npm run start`를 처음 �
 npm run start
 ```
 
+#### 라벨 프린터
+
+라벨 인쇄에 쓰는 `label_printer` 바이너리는 저장소에 없습니다. 로컬에서 인쇄 기능을 쓰려면 먼저 내려받습니다.
+
+```sh
+./download.sh
+```
+
 #### Linux 커스텀 프로토콜 설정
 
 Linux 개발 모드에서 `boxhero://` 프로토콜을 사용하려면 수동 등록이 필요합니다.
@@ -47,7 +55,7 @@ npm run make
 npm run publish-app
 ```
 
-## 로컬 빌드를 준비사항
+## 로컬 빌드 준비사항
 
 ### Code Signing
 

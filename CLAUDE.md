@@ -33,6 +33,8 @@ npx tsc --noEmit     # Type check
 ```
 Main Process (src/main.ts)
 ├── Window management (src/window.ts, src/windowState.ts)
+├── Desktop auth and deep links (src/desktopAuth.ts, src/deepLink.ts)
+├── Label printer process (src/labelPrinter.ts)
 ├── Auto-updater (src/updater.ts)
 ├── App menu (src/menu.ts)
 └── Initialization modules (src/initialize/*.ts)
@@ -49,23 +51,25 @@ Renderer Process (src/renderers/main/)
 
 ### IPC Communication
 
-The preload script exposes `window.electronAPI` with these namespaces:
+`src/preload.ts` exposes `window.electronAPI` (typed in `src/electronAPI.ts`) with these namespaces:
 
 - `navigation` - Browser history (back, forward, reload)
 - `window` - Window controls (minimize, maximize, close)
 - `loading` - Loading state synchronization
 - `app` - Menu, external links, locale
 
-IPC handlers are registered in `src/initialize/` modules:
+Channel names are declared once in `src/ipcChannels.ts`; both the preload scripts and the main process import them.
+
+Startup work and IPC handlers live in `src/initialize/` modules:
 
 - `initWindowIPC.ts` - Window control handlers
 - `initNavigationIPC.ts` - Navigation handlers
 - `initAppIPC.ts` - App-level handlers
 - `initGoogleAuth.ts` - Google OAuth flow
-- `initDesktopAuth.ts` - Desktop auth via custom protocol
+- `initDesktopAuth.ts` - Protocol registration, single instance lock and the OS events that deliver deep links
 - `initMenu.ts` - Application menu setup
 - `initUpdater.ts` - Auto-update configuration
-- `initLabelPrinter.ts` - Starts the label_printer binary and registers the print handler
+- `initLabelPrinter.ts` - Starts the label_printer binary, registers the print handler and opens the print window
 
 ### Custom Protocol
 
@@ -73,7 +77,7 @@ The app registers `boxhero://` as a custom protocol for handling desktop authent
 
 ### Window Management
 
-`WindowManager` class tracks open windows by type. `BoxHeroWindow` is the main window implementation with:
+`windowManager` keeps the open windows in the order they were opened. `BoxHeroWindow` is the main window, with:
 
 - Persistent window state (bounds, maximized state)
 - Debounced state saving
