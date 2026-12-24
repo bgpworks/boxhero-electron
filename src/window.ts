@@ -251,6 +251,8 @@ export class BoxHeroWindow extends BrowserWindow {
   private initPersistWindowState() {
     // 최대화 애니메이션 중에는 isMaximized()가 아직 false이므로, 움직임이 멈춘 뒤에 확인한다
     const saveBoundsWhenSettled = debounce(() => {
+      // 닫히는 중에도 move, resize가 올 수 있다
+      if (this.isDestroyed()) return;
       if (this.isMaximized() || this.isFullScreen()) return;
       this.saveBounds();
     }, 300);
@@ -271,7 +273,18 @@ export class BoxHeroWindow extends BrowserWindow {
       saveBoundsWhenSettled();
     });
 
-    this.on("move", saveBoundsWhenSettled);
+    // 옮기자마자 최대화하면 멈춘 뒤에는 최대화 상태라 저장되지 않으므로, 위치는 움직일 때 읽어 둔다
+    const savePosition = debounce((x: number, y: number) => {
+      saveWindowState({ position: { x, y } });
+    }, 300);
+
+    this.on("move", () => {
+      saveBoundsWhenSettled();
+
+      if (this.isMaximized() || this.isFullScreen()) return;
+      const { x, y } = this.getBounds();
+      savePosition(x, y);
+    });
   }
 }
 
