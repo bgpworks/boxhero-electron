@@ -1,7 +1,6 @@
-import { app, BrowserWindow, screen } from "electron";
+import { app, screen } from "electron";
 import log from "electron-log";
 import fs from "fs";
-import debounce from "lodash/debounce";
 import path from "path";
 
 const WINDOW_STATE_FILE_NAME = "window_state.json";
@@ -106,11 +105,8 @@ export const getWindowState = (): WindowState => {
   return savedState;
 };
 
-const setWindowState = <K extends keyof WindowState>(
-  key: K,
-  value: WindowState[K]
-) => {
-  const newState = { ...readWindowState(), [key]: value };
+export const saveWindowState = (changes: Partial<WindowState>) => {
+  const newState = { ...readWindowState(), ...changes };
 
   try {
     fs.writeFileSync(
@@ -118,35 +114,8 @@ const setWindowState = <K extends keyof WindowState>(
       JSON.stringify(newState, null, 2),
       "utf-8"
     );
+    log.debug("Saved the window state", changes);
   } catch (e) {
     log.error(`Failed to write window state [${(e as Error).message}]`);
   }
-};
-
-export const saveSize = (width: number, height: number) => {
-  setWindowState("size", { width, height });
-
-  log.debug(`Saved the window size [width : ${width} , height : ${height}]`);
-};
-
-export const savePosition = (x: number, y: number) => {
-  setWindowState("position", { x, y });
-
-  log.debug(`Saved the window position [x : ${x} , y : ${y}]`);
-};
-
-export const saveIsMaximized = (isMaximized: boolean) => {
-  setWindowState("isMaximized", isMaximized);
-
-  log.debug(`Saved the window isMaximized [${isMaximized}]`);
-};
-
-export const saveSizeDebounced = debounce(saveSize, 300);
-export const savePositionDebounced = debounce(savePosition, 300);
-
-export const getBoundingRect = (targetWindow: BrowserWindow) => {
-  const [x, y] = targetWindow.getPosition();
-  const [width, height] = targetWindow.getSize();
-
-  return { x, y, width, height };
 };

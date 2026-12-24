@@ -6,6 +6,7 @@ import {
   dialog,
 } from "electron";
 import log from "electron-log";
+import debounce from "lodash/debounce";
 import path from "path";
 
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from "./constants";
@@ -18,15 +19,7 @@ import {
 } from "./initialize/initDesktopAuth";
 import i18n from "./locales/i18next";
 import { getContextMenu } from "./menu";
-import {
-  getBoundingRect,
-  getWindowState,
-  saveIsMaximized,
-  savePosition,
-  savePositionDebounced,
-  saveSize,
-  saveSizeDebounced,
-} from "./windowState";
+import { getWindowState, saveWindowState } from "./windowState";
 
 type ViteWindowConstructor<T extends ViteWindow = ViteWindow> = new (
   ...args: unknown[]
@@ -266,11 +259,6 @@ export class BoxHeroWindow extends ViteWindow {
     // 리스너 등록 전에 첫 로딩이 이미 끝났을 수 있으므로 현재 상태를 전달
     this.syncLoading();
 
-    this.removeAllListeners("resize").on(
-      "resize",
-      this.syncWindowsStat.bind(this)
-    );
-
     if (!this.webviewContents) {
       log.warn("webviewContents not available, skipping webview event setup");
       // webviewContents 없어도 pending deep link는 처리 시도
@@ -408,33 +396,35 @@ export class BoxHeroWindow extends ViteWindow {
     processPendingDeepLink();
   }
 
+  private saveBounds() {
+    const { x, y, width, height } = this.getBounds();
+    saveWindowState({ position: { x, y }, size: { width, height } });
+  }
+
   private initPersistWindowState() {
+    // 최대화 애니메이션 중에는 isMaximized()가 아직 false이므로, 움직임이 멈춘 뒤에 확인한다
+    const saveBoundsWhenSettled = debounce(() => {
+      if (this.isMaximized() || this.isFullScreen()) return;
+      this.saveBounds();
+    }, 300);
+
     this.removeAllListeners("close").once("close", () => {
+      saveBoundsWhenSettled.cancel();
+
       const isMaximized = this.isMaximized();
-      saveIsMaximized(isMaximized);
+      saveWindowState({ isMaximized });
 
       // 최대화 상태일 때는 position/size를 저장하지 않음
       // (최대화 상태의 bounds는 OS에 따라 음수 좌표 등 비정상 값일 수 있음)
-      if (!isMaximized) {
-        const { x, y, width, height } = getBoundingRect(this);
-        saveSize(width, height);
-        savePosition(x, y);
-      }
+      if (!isMaximized) this.saveBounds();
     });
 
     this.removeAllListeners("resize").on("resize", () => {
-      // 최대화 상태에서는 저장하지 않음
-      if (this.isMaximized()) return;
-      const { width, height } = getBoundingRect(this);
-      saveSizeDebounced(width, height);
+      this.syncWindowsStat();
+      saveBoundsWhenSettled();
     });
 
-    this.removeAllListeners("move").on("move", () => {
-      // 최대화 상태에서는 저장하지 않음
-      if (this.isMaximized()) return;
-      const { x, y } = getBoundingRect(this);
-      savePositionDebounced(x, y);
-    });
+    this.removeAllListeners("move").on("move", saveBoundsWhenSettled);
   }
 }
 
