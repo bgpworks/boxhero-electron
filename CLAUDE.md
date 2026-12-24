@@ -105,6 +105,6 @@ Only the main process shows text (menus and dialogs), through i18next:
 
 ## Tech Stack
 
-- Electron 45 (macOS 13+, 64-bit only), React 19, TypeScript 6.0
+- Electron 45 (macOS 13+, 64-bit only), React 19, TypeScript 7.1
 - Vite 8, styled-components 6.7
 - oxlint (type-aware, `.oxlintrc.json`), Prettier, Husky + lint-staged
