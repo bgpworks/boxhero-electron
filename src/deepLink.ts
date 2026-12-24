@@ -9,8 +9,8 @@ import { windowManager } from "./window";
 
 const ALLOWED_ORIGINS = [APP_URL, "https://dev.boxhero.io"];
 
-// 창이나 웹뷰가 없어 처리하지 못한 딥링크. 다음 창이 준비되면 처리
-let pendingDeepLink: string | null = null;
+// 창이나 웹뷰가 없어 처리하지 못한 일. 다음 창이 준비되면 처리
+let pendingTask: (() => Promise<void>) | null = null;
 
 /**
  * 딥링크 처리 진입점. 에러는 모두 안에서 처리하므로 기다리지 않아도 된다.
@@ -69,7 +69,7 @@ function parseDeepLink(url: string): {
  */
 async function goto(targetUrl: string): Promise<void> {
   const saveAsPending = () => {
-    pendingDeepLink = `${CUSTOM_PROTOCOL}://goto?url=${encodeURIComponent(targetUrl)}`;
+    pendingTask = () => goto(targetUrl);
   };
   const window = windowManager.getFirstWindow();
 
@@ -92,20 +92,11 @@ async function goto(targetUrl: string): Promise<void> {
 }
 
 /**
- * 첫 번째 창의 웹뷰를 /desktop-login?code=xxx로 이동해 로그인을 마친다
+ * 첫 번째 창의 웹뷰를 /desktop-login?code=xxx로 이동해 로그인을 마친다.
+ * 브라우저에서 로그인하는 동안 창을 닫았으면(macOS) 새 창을 연다
  */
 async function completeDesktopAuth(code: string): Promise<void> {
-  // state는 이미 폐기되어 싣지 못한다. 이 링크를 다시 처리하면 인증 오류로 끝난다
-  const saveAsPending = () => {
-    pendingDeepLink = `${CUSTOM_PROTOCOL}://auth?code=${encodeURIComponent(code)}`;
-  };
-  const window = windowManager.getFirstWindow();
-
-  if (!window) {
-    log.warn("No BoxHeroWindow available to complete auth, waiting for window");
-    saveAsPending();
-    return;
-  }
+  const window = windowManager.getFirstWindow() ?? windowManager.open();
 
   try {
     const webview = await pollUntil(() => window.webviewContents);
@@ -118,8 +109,9 @@ async function completeDesktopAuth(code: string): Promise<void> {
   } catch (error) {
     if (!(error instanceof PollingTimeoutError)) throw error;
 
+    // state는 확인하면서 폐기했으므로, 링크가 아니라 확인을 마친 code를 보류한다
     log.warn("Webview not ready for auth, saving as pending");
-    saveAsPending();
+    pendingTask = () => completeDesktopAuth(code);
   }
 }
 
@@ -144,7 +136,7 @@ export async function handleDeepLinkWhenReady(url: string): Promise<void> {
     if (!(error instanceof PollingTimeoutError)) throw error;
 
     log.warn("Timeout waiting for window, saving as pending deep link");
-    pendingDeepLink = url;
+    pendingTask = async () => handleDeepLink(url);
   }
 }
 
@@ -152,10 +144,12 @@ export async function handleDeepLinkWhenReady(url: string): Promise<void> {
  * 보류된 딥링크가 있으면 처리. 창의 타이틀바 페이지가 뜰 때마다 호출
  */
 export function processPendingDeepLink(): void {
-  if (!pendingDeepLink) return;
+  if (!pendingTask) return;
 
-  const url = pendingDeepLink;
-  pendingDeepLink = null;
+  const task = pendingTask;
+  pendingTask = null;
   log.info("Processing pending deep link");
-  handleDeepLink(url);
+  void task().catch((error) => {
+    log.error("Unexpected error in pending deep link:", error);
+  });
 }

@@ -22,7 +22,7 @@ import { getWindowState, saveWindowState } from "./windowState";
 class WindowManager {
   private windows: BoxHeroWindow[] = [];
 
-  open() {
+  open(): BoxHeroWindow {
     const focusedWindow = this.getFocusedWindow();
     const newWindow = new BoxHeroWindow();
 
@@ -38,6 +38,8 @@ class WindowManager {
       this.windows = this.windows.filter((window) => window !== newWindow);
       log.debug(`Window closed. [currently ${this.windows.length} windows]`);
     });
+
+    return newWindow;
   }
 
   /** 가장 먼저 열린 창 */
