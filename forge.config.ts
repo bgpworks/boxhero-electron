@@ -48,6 +48,23 @@ const isBeta = process.env["DEV_USE_BETA_LANE"] === "t";
 const appName = isBeta ? `BoxHero-beta` : "BoxHero";
 const prefix = isBeta ? `${process.platform}-beta` : `${process.platform}`;
 
+// 앱이 피드(RELEASES*)를 주기적으로 확인하므로, 피드는 가리키는 파일이 모두 올라간 뒤에 올린다.
+class FeedLastPublisherS3 extends PublisherS3 {
+  async publish(options: Parameters<PublisherS3["publish"]>[0]) {
+    for (const isFeed of [false, true]) {
+      await super.publish({
+        ...options,
+        makeResults: options.makeResults.map((result) => ({
+          ...result,
+          artifacts: result.artifacts.filter(
+            (file) => path.basename(file).startsWith("RELEASES") === isFeed
+          ),
+        })),
+      });
+    }
+  }
+}
+
 const config: ForgeConfig = {
   packagerConfig: {
     name: appName,
@@ -158,7 +175,7 @@ const config: ForgeConfig = {
       prerelease: true,
       draft: true,
     }),
-    new PublisherS3({
+    new FeedLastPublisherS3({
       bucket: R2_BUCKET,
       region: R2_DEFAULT_REGION,
       accessKeyId: R2_ACCESS_KEY_ID,
